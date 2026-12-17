@@ -14,6 +14,7 @@ import { collectionData } from 'rxfire/firestore';
 import { Observable } from 'rxjs';
 import { FIRESTORE } from '../app.config';
 import { Producto, Resena } from '../models/producto.model';
+import { DetallePagoPedido } from '../models/metodo-pago.model';
 
 export interface ItemCarrito {
   producto: Producto;
@@ -118,8 +119,13 @@ export class ProductoService {
     }
   }
 
-  // Finalizar Compra: Lecturas primero, escrituras después con método de pago registrado
-  async finalizarCompra(clienteEmail: string, carrito: ItemCarrito[], metodoPago: string = 'Mercado Pago') {
+  // Finalizar Compra: Lecturas primero, escrituras después con método y detalle de pago registrado
+  async finalizarCompra(
+    clienteEmail: string,
+    carrito: ItemCarrito[],
+    metodoPago: string = 'Mercado Pago',
+    detallePago?: DetallePagoPedido
+  ): Promise<{ numeroCompra: string; fechaHora: string; total: number }> {
     const pedidosColeccion = collection(this.firestore, 'pedidos');
     const numeroCompra = 'CAX-' + Math.floor(1000 + Math.random() * 9000);
     const fechaActual = new Date().toLocaleString('es-AR', {
@@ -127,7 +133,17 @@ export class ProductoService {
       timeStyle: 'short'
     });
 
-    return await runTransaction(this.firestore, async (transaction) => {
+    const subtotal = carrito.reduce((acc, i) => acc + (i.producto.precio * i.cantidad), 0);
+    const total = detallePago ? detallePago.totalFinal : subtotal;
+
+    // Limpiar propiedades undefined antes de guardar en Firestore
+    const detalleLimpio: Record<string, any> | null = detallePago
+      ? Object.fromEntries(
+          Object.entries(detallePago).filter(([, value]) => value !== undefined && value !== '')
+        )
+      : null;
+
+    await runTransaction(this.firestore, async (transaction) => {
       // FASE 1: Todas las lecturas (get) primero obligatoriamente
       const productChecks = [];
       for (const item of carrito) {
@@ -158,24 +174,32 @@ export class ProductoService {
         transaction.update(check.productoRef, { stock: stockActual - check.item.cantidad });
       }
 
-      const total = carrito.reduce((acc, i) => acc + (i.producto.precio * i.cantidad), 0);
       const itemsFormateados = carrito.map(i => ({
         producto: i.producto,
         cantidad: i.cantidad
       }));
 
       const nuevoPedidoRef = doc(pedidosColeccion);
-      transaction.set(nuevoPedidoRef, {
+      const pedidoDoc: Record<string, any> = {
         clienteEmail,
         items: itemsFormateados,
+        subtotal,
         total,
         numeroCompra,
         fechaHora: fechaActual,
         metodoPago: metodoPago || 'Mercado Pago',
         estado: 'pendiente',
         timestamp: new Date()
-      });
+      };
+
+      if (detalleLimpio) {
+        pedidoDoc['detallePago'] = detalleLimpio;
+      }
+
+      transaction.set(nuevoPedidoRef, pedidoDoc);
     });
+
+    return { numeroCompra, fechaHora: fechaActual, total };
   }
 
   // Aprobar Pedido
