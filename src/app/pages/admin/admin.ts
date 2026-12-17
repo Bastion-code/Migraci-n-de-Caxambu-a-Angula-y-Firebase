@@ -1,10 +1,19 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ProductoService } from '../../services/producto.service';
 import { Producto } from '../../models/producto.model';
 import { ToastService } from '../../services/toast.service';
+import { MetodoPagoService } from '../../services/metodo-pago.service';
+import { MetodoPagoConfig } from '../../models/metodo-pago.model';
+
+export type FiltroMetodoPagoAdmin =
+  | 'todos'
+  | 'Mercado Pago'
+  | 'Tarjeta de Crédito'
+  | 'Tarjeta de Débito'
+  | 'Transferencia'
+  | 'Efectivo';
 
 export interface GrupoDiaVentas {
   fechaKey: string;
@@ -18,22 +27,32 @@ export interface GrupoDiaVentas {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
 export class AdminComponent implements OnInit {
   private productoService = inject(ProductoService);
+  private metodoPagoService = inject(MetodoPagoService);
   private toast = inject(ToastService);
 
   productos = signal<Producto[]>([]);
   pedidos = signal<any[]>([]);
 
+  // Gestión dinámica de Métodos de Pago
+  metodosPago = signal<MetodoPagoConfig[]>([]);
+  guardandoMetodos = signal<boolean>(false);
+  panelMetodosAbierto = signal<boolean>(true);
+
+  cantidadMetodosActivos = computed(() => {
+    return this.metodosPago().filter(m => m.activo).length;
+  });
+
   // Filtro para el historial de pedidos
   filtroHistorial = signal<'todos' | 'confirmado' | 'cancelado'>('todos');
 
   // Filtro adicional por método de pago
-  filtroMetodoPago = signal<'todos' | 'Mercado Pago' | 'Transferencia' | 'Efectivo'>('todos');
+  filtroMetodoPago = signal<FiltroMetodoPagoAdmin>('todos');
 
   // Estado para el modal de eliminación de pedido
   pedidoAEliminar = signal<any | null>(null);
@@ -67,6 +86,18 @@ export class AdminComponent implements OnInit {
   totalVentasMP = computed(() => {
     return this.pedidos()
       .filter(p => p.estado === 'confirmado' && this.obtenerMetodoPago(p) === 'Mercado Pago')
+      .reduce((acc, p) => acc + (p.total || 0), 0);
+  });
+
+  totalVentasCredito = computed(() => {
+    return this.pedidos()
+      .filter(p => p.estado === 'confirmado' && this.obtenerMetodoPago(p) === 'Tarjeta de Crédito')
+      .reduce((acc, p) => acc + (p.total || 0), 0);
+  });
+
+  totalVentasDebito = computed(() => {
+    return this.pedidos()
+      .filter(p => p.estado === 'confirmado' && this.obtenerMetodoPago(p) === 'Tarjeta de Débito')
       .reduce((acc, p) => acc + (p.total || 0), 0);
   });
 
@@ -164,6 +195,16 @@ export class AdminComponent implements OnInit {
       });
       this.pedidos.set(ordenados);
     });
+
+    // Cargar configuración de métodos de pago en tiempo real
+    this.metodoPagoService.getMetodosPago().subscribe(metodos => {
+      this.metodosPago.set(metodos.map(m => ({
+        ...m,
+        cuotasDisponibles: m.cuotasDisponibles
+          ? m.cuotasDisponibles.map(c => ({ ...c }))
+          : undefined
+      })));
+    });
   }
 
   // ==========================================
@@ -199,10 +240,19 @@ export class AdminComponent implements OnInit {
   // NORMALIZACIÓN DE MÉTODO DE PAGO
   // ==========================================
   obtenerMetodoPago(pedido: any): string {
-    if (pedido.metodoPago) {
+    const metodoId = pedido?.detallePago?.metodoId;
+    if (metodoId === 'efectivo') return 'Efectivo';
+    if (metodoId === 'transferencia') return 'Transferencia';
+    if (metodoId === 'tarjeta_credito') return 'Tarjeta de Crédito';
+    if (metodoId === 'tarjeta_debito') return 'Tarjeta de Débito';
+    if (metodoId === 'mercadopago') return 'Mercado Pago';
+
+    if (pedido?.metodoPago) {
       const m = pedido.metodoPago.toLowerCase();
       if (m.includes('efectivo')) return 'Efectivo';
       if (m.includes('transf')) return 'Transferencia';
+      if (m.includes('crédito') || m.includes('credito')) return 'Tarjeta de Crédito';
+      if (m.includes('débito') || m.includes('debito')) return 'Tarjeta de Débito';
       return 'Mercado Pago';
     }
     return 'Mercado Pago';
@@ -212,6 +262,8 @@ export class AdminComponent implements OnInit {
     const metodo = this.obtenerMetodoPago(pedido);
     if (metodo === 'Efectivo') return 'metodo-efectivo';
     if (metodo === 'Transferencia') return 'metodo-transferencia';
+    if (metodo === 'Tarjeta de Crédito') return 'metodo-credito';
+    if (metodo === 'Tarjeta de Débito') return 'metodo-debito';
     return 'metodo-mercadopago';
   }
 
@@ -219,7 +271,9 @@ export class AdminComponent implements OnInit {
     const metodo = this.obtenerMetodoPago(pedido);
     if (metodo === 'Efectivo') return 'fa-money-bill-wave';
     if (metodo === 'Transferencia') return 'fa-building-columns';
-    return 'fa-mobile-screen-button';
+    if (metodo === 'Tarjeta de Crédito') return 'fa-credit-card';
+    if (metodo === 'Tarjeta de Débito') return 'fa-money-check-dollar';
+    return 'fa-qrcode';
   }
 
   // ==========================================
@@ -268,8 +322,77 @@ export class AdminComponent implements OnInit {
     this.filtroHistorial.set(f);
   }
 
-  cambiarFiltroMetodo(m: 'todos' | 'Mercado Pago' | 'Transferencia' | 'Efectivo') {
+  cambiarFiltroMetodo(m: FiltroMetodoPagoAdmin) {
     this.filtroMetodoPago.set(m);
+  }
+
+  // ==========================================
+  // GESTIÓN DINÁMICA DE MÉTODOS DE PAGO
+  // ==========================================
+  togglePanelMetodos() {
+    this.panelMetodosAbierto.update(v => !v);
+  }
+
+  toggleMetodoActivo(metodo: MetodoPagoConfig) {
+    if (metodo.activo && this.cantidadMetodosActivos() <= 1) {
+      this.toast.warning('Debe quedar al menos un método de pago activo en la tienda.');
+      return;
+    }
+    metodo.activo = !metodo.activo;
+    this.metodosPago.update(lista => [...lista]);
+  }
+
+  agregarPlanCuota(metodo: MetodoPagoConfig) {
+    if (!metodo.cuotasDisponibles) {
+      metodo.cuotasDisponibles = [];
+    }
+    const existentes = new Set(metodo.cuotasDisponibles.map(c => c.cuotas));
+    const sugeridas = [1, 3, 6, 9, 12, 18];
+    const siguiente = sugeridas.find(n => !existentes.has(n)) ?? (metodo.cuotasDisponibles.length + 1);
+    metodo.cuotasDisponibles.push({ cuotas: siguiente, recargoPorcentaje: siguiente <= 3 ? 0 : 15 });
+    this.metodosPago.update(lista => [...lista]);
+  }
+
+  eliminarPlanCuota(metodo: MetodoPagoConfig, index: number) {
+    if (!metodo.cuotasDisponibles || metodo.cuotasDisponibles.length <= 1) {
+      this.toast.warning('La tarjeta de crédito debe tener al menos un plan de cuotas.');
+      return;
+    }
+    metodo.cuotasDisponibles.splice(index, 1);
+    this.metodosPago.update(lista => [...lista]);
+  }
+
+  async guardarConfiguracionPagos() {
+    if (this.cantidadMetodosActivos() === 0) {
+      this.toast.warning('Activá al menos un método de pago antes de guardar.');
+      return;
+    }
+    this.guardandoMetodos.set(true);
+    try {
+      await this.metodoPagoService.guardarMetodosPago(this.metodosPago());
+      this.toast.success('Métodos de pago actualizados y sincronizados con la Tienda en tiempo real.', 'Configuración guardada');
+    } catch (error) {
+      console.error('Error al guardar métodos de pago:', error);
+      this.toast.error('No se pudo guardar la configuración de métodos de pago.');
+    } finally {
+      this.guardandoMetodos.set(false);
+    }
+  }
+
+  async restaurarMetodosDefecto() {
+    const confirmar = confirm('¿Querés restaurar todos los métodos de pago a su configuración inicial?');
+    if (!confirmar) return;
+
+    this.guardandoMetodos.set(true);
+    try {
+      await this.metodoPagoService.restaurarPorDefecto();
+      this.toast.info('Se restauraron los métodos de pago por defecto.');
+    } catch (error) {
+      console.error('Error al restaurar métodos de pago:', error);
+      this.toast.error('No se pudo restaurar la configuración.');
+    } finally {
+      this.guardandoMetodos.set(false);
+    }
   }
 
   // ==========================================

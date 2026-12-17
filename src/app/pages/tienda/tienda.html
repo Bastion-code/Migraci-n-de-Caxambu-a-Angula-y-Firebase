@@ -72,13 +72,20 @@
               }
             </ul>
 
-            <div style="border-top: 2px solid #eee; padding-top: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; font-size: 1.8rem; font-weight: bold; color: var(--dark-color);">
-              <span>Total:</span>
-              <span>${{ carrito().reduce((acc, item) => acc + (item.producto.precio * item.cantidad), 0) }}</span>
+            <div style="border-top: 2px solid #eee; padding-top: 1.5rem; margin-bottom: 1.4rem; display: flex; justify-content: space-between; font-size: 1.8rem; font-weight: bold; color: var(--dark-color);">
+              <span>Subtotal:</span>
+              <span>${{ subtotalCarrito() }}</span>
             </div>
 
+            @if (mejorDescuentoActivo(); as promo) {
+              <div class="carrito-promo-banner">
+                <i class="fa-solid fa-tags"></i>
+                <span>Hasta <strong>{{ promo.porcentaje }}% OFF</strong> pagando con {{ promo.nombres }}</span>
+              </div>
+            }
+
             <button (click)="abrirPago()" style="width: 100%; background-color: var(--primary-color); color: white; border: none; padding: 1.2rem; border-radius: 6px; font-size: 1.5rem; font-weight: 600; cursor: pointer; text-transform: uppercase;">
-              Realizar Pedido
+              Elegir Método de Pago
             </button>
             <p style="font-size: 1.1rem; color: #888; margin-top: 1rem; text-align: center;">Quedará registrado y pendiente de confirmación.</p>
           }
@@ -120,6 +127,23 @@
                           <div>• {{ it.producto.nombre }} (x{{ it.cantidad }})</div>
                         }
                       </div>
+
+                      @if (pedido.detallePago) {
+                        <div class="historial-pago-chips">
+                          @if (pedido.detallePago.descuentoMonto > 0) {
+                            <span class="chip-hist chip-hist-desc">-{{ pedido.detallePago.descuentoPorcentaje }}% OFF</span>
+                          }
+                          @if (pedido.detallePago.cuotas > 1) {
+                            <span class="chip-hist chip-hist-cuotas">{{ pedido.detallePago.cuotas }}x ${{ pedido.detallePago.montoCuota }}</span>
+                          }
+                          @if (pedido.detallePago.comprobanteRef) {
+                            <span class="chip-hist">Ref: {{ pedido.detallePago.comprobanteRef }}</span>
+                          }
+                          @if (pedido.detallePago.abonaCon) {
+                            <span class="chip-hist">Vuelto: ${{ pedido.detallePago.vuelto || 0 }}</span>
+                          }
+                        </div>
+                      }
 
                       <div style="text-align: right; font-weight: bold; font-size: 1.3rem; color: var(--dark-color);">
                         Total: ${{ pedido.total }}
@@ -204,107 +228,341 @@
     </div>
   }
 
-  <!-- MODAL DE PAGO (SELECCIÓN DE MÉTODO: MERCADO PAGO / TRANSFERENCIA / EFECTIVO) -->
+  <!-- MODAL DE PAGO DINÁMICO (SINCRONIZADO CON ADMIN EN FIRESTORE) -->
   @if (mostrarPago()) {
-    <div class="modal-overlay" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 1.5rem;">
-      <div class="modal-content pago-modal" style="background: white; padding: 3rem; border-radius: 16px; width: 100%; max-width: 480px; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.25);">
+    <div class="modal-overlay checkout-overlay" (click)="cerrarPago()">
+      <div class="modal-content pago-modal-pro" (click)="$event.stopPropagation()">
         
-        <button (click)="cerrarPago()" style="position: absolute; top: 1.5rem; right: 2rem; background: none; border: none; font-size: 2.5rem; cursor: pointer; color: #888;">&times;</button>
-        
-        <h2 style="font-size: 2.2rem; margin-bottom: 1.8rem; color: var(--dark-color); text-align: center; font-weight: 700;">
-          Seleccioná tu Forma de Pago
-        </h2>
+        <div class="checkout-header">
+          <div>
+            <h2><i class="fa-solid fa-shield-halved"></i> Finalizar Compra</h2>
+            <p>Elegí tu forma de pago preferida</p>
+          </div>
+          <button type="button" class="checkout-close-btn" (click)="cerrarPago()" title="Cerrar">&times;</button>
+        </div>
 
-        <!-- SELECTOR DE FORMA DE PAGO -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 2rem;">
-          <button
-            type="button"
-            (click)="metodoPagoSeleccionado = 'Mercado Pago'"
-            [style.background]="metodoPagoSeleccionado === 'Mercado Pago' ? '#009ee3' : '#faf8f5'"
-            [style.color]="metodoPagoSeleccionado === 'Mercado Pago' ? 'white' : '#444'"
-            [style.border]="metodoPagoSeleccionado === 'Mercado Pago' ? '2px solid #009ee3' : '1.5px solid #ded5ca'"
-            style="padding: 1.2rem 0.6rem; border-radius: 10px; font-size: 1.25rem; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; transition: all 0.2s;"
-          >
-            <i class="fa-solid fa-mobile-screen-button" style="font-size: 1.8rem;"></i>
-            Mercado Pago
-          </button>
-          
-          <button
-            type="button"
-            (click)="metodoPagoSeleccionado = 'Transferencia'"
-            [style.background]="metodoPagoSeleccionado === 'Transferencia' ? '#6c5ce7' : '#faf8f5'"
-            [style.color]="metodoPagoSeleccionado === 'Transferencia' ? 'white' : '#444'"
-            [style.border]="metodoPagoSeleccionado === 'Transferencia' ? '2px solid #6c5ce7' : '1.5px solid #ded5ca'"
-            style="padding: 1.2rem 0.6rem; border-radius: 10px; font-size: 1.25rem; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; transition: all 0.2s;"
-          >
-            <i class="fa-solid fa-building-columns" style="font-size: 1.8rem;"></i>
-            Transferencia
-          </button>
+        <div class="checkout-body">
+          <!-- SELECTOR DINÁMICO DE MÉTODOS ACTIVOS -->
+          <div class="metodos-selector-grid">
+            @for (metodo of metodosPagoActivos(); track metodo.id) {
+              <button
+                type="button"
+                class="metodo-option-card"
+                [class.selected]="metodoSeleccionado()?.id === metodo.id"
+                [style.--metodo-color]="metodo.color"
+                (click)="seleccionarMetodo(metodo)"
+              >
+                @if (metodo.descuentoPorcentaje > 0) {
+                  <span class="metodo-promo-tag tag-off">{{ metodo.descuentoPorcentaje }}% OFF</span>
+                } @else if (tieneCuotasSinInteres(metodo) > 0) {
+                  <span class="metodo-promo-tag tag-cuotas">{{ tieneCuotasSinInteres(metodo) }} s/int.</span>
+                }
+                <i class="fa-solid metodo-opt-icon" [ngClass]="metodo.icono"></i>
+                <span class="metodo-opt-name">{{ metodo.nombre }}</span>
+              </button>
+            }
+          </div>
 
+          @if (errorPago()) {
+            <div class="checkout-error-box">
+              <i class="fa-solid fa-circle-exclamation"></i> {{ errorPago() }}
+            </div>
+          }
+
+          @if (metodoSeleccionado(); as metodo) {
+            <div class="metodo-panel-activo">
+              <p class="metodo-desc-banner">
+                <i class="fa-solid" [ngClass]="metodo.icono" [style.color]="metodo.color"></i>
+                <span>{{ metodo.instrucciones || metodo.descripcion }}</span>
+              </p>
+
+              <!-- 1. MERCADO PAGO / QR / MODO -->
+              @if (metodo.id === 'mercadopago') {
+                <div class="qr-pago-box">
+                  <div class="qr-visual-wrap" title="Código QR Caxambú">
+                    <svg viewBox="0 0 120 120" class="qr-svg" aria-label="Código QR de Pago">
+                      <rect width="120" height="120" rx="8" fill="#ffffff"/>
+                      <!-- Esquina superior izquierda -->
+                      <rect x="8" y="8" width="30" height="30" rx="4" fill="#1a1a1a"/>
+                      <rect x="13" y="13" width="20" height="20" rx="2" fill="#ffffff"/>
+                      <rect x="18" y="18" width="10" height="10" rx="1" fill="#009ee3"/>
+                      <!-- Esquina superior derecha -->
+                      <rect x="82" y="8" width="30" height="30" rx="4" fill="#1a1a1a"/>
+                      <rect x="87" y="13" width="20" height="20" rx="2" fill="#ffffff"/>
+                      <rect x="92" y="18" width="10" height="10" rx="1" fill="#009ee3"/>
+                      <!-- Esquina inferior izquierda -->
+                      <rect x="8" y="82" width="30" height="30" rx="4" fill="#1a1a1a"/>
+                      <rect x="13" y="87" width="20" height="20" rx="2" fill="#ffffff"/>
+                      <rect x="18" y="92" width="10" height="10" rx="1" fill="#009ee3"/>
+                      <!-- Patrón central -->
+                      <rect x="46" y="12" width="6" height="6" fill="#1a1a1a"/>
+                      <rect x="58" y="12" width="12" height="6" fill="#1a1a1a"/>
+                      <rect x="46" y="24" width="12" height="6" fill="#1a1a1a"/>
+                      <rect x="64" y="24" width="8" height="12" fill="#1a1a1a"/>
+                      <rect x="12" y="46" width="10" height="6" fill="#1a1a1a"/>
+                      <rect x="28" y="46" width="12" height="6" fill="#1a1a1a"/>
+                      <rect x="46" y="46" width="28" height="28" rx="5" fill="#009ee3"/>
+                      <text x="60" y="64" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="sans-serif">MP</text>
+                      <rect x="82" y="46" width="8" height="12" fill="#1a1a1a"/>
+                      <rect x="96" y="46" width="14" height="6" fill="#1a1a1a"/>
+                      <rect x="12" y="60" width="6" height="14" fill="#1a1a1a"/>
+                      <rect x="24" y="64" width="14" height="8" fill="#1a1a1a"/>
+                      <rect x="84" y="66" width="12" height="8" fill="#1a1a1a"/>
+                      <rect x="102" y="62" width="8" height="14" fill="#1a1a1a"/>
+                      <rect x="46" y="82" width="10" height="10" fill="#1a1a1a"/>
+                      <rect x="62" y="84" width="14" height="8" fill="#1a1a1a"/>
+                      <rect x="84" y="84" width="12" height="12" fill="#1a1a1a"/>
+                      <rect x="102" y="86" width="8" height="22" fill="#1a1a1a"/>
+                      <rect x="46" y="100" width="18" height="8" fill="#1a1a1a"/>
+                      <rect x="72" y="100" width="22" height="8" fill="#1a1a1a"/>
+                    </svg>
+                    <span class="qr-badge-app">Mercado Pago / MODO</span>
+                  </div>
+
+                  <div class="qr-datos-cuenta">
+                    <div class="dato-copiable-row">
+                      <div>
+                        <small>Alias</small>
+                        <strong>{{ metodo.alias || 'CAXAMBU.CAFE.MP' }}</strong>
+                      </div>
+                      <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.alias || 'CAXAMBU.CAFE.MP', 'Alias')">
+                        <i class="fa-regular fa-copy"></i> Copiar
+                      </button>
+                    </div>
+                    @if (metodo.titular) {
+                      <div class="dato-simple-row">
+                        <small>Titular</small>
+                        <span>{{ metodo.titular }}</span>
+                      </div>
+                    }
+                    <div class="campo-checkout-group" style="margin-top: 0.8rem;">
+                      <label>N° de Operación / Comprobante <small>(opcional)</small></label>
+                      <input type="text" [(ngModel)]="comprobanteRef" class="checkout-input" placeholder="Ej: MP-98451203" maxlength="40" />
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <!-- 2 y 3. TARJETA DE CRÉDITO O DÉBITO -->
+              @if (metodo.id === 'tarjeta_credito' || metodo.id === 'tarjeta_debito') {
+                <div class="tarjeta-preview-box" [class.preview-debito]="metodo.id === 'tarjeta_debito'">
+                  <div class="tarjeta-preview-top">
+                    <span class="tarjeta-chip"><i class="fa-solid fa-microchip"></i></span>
+                    <span class="tarjeta-marca-badge">
+                      {{ marcaTarjetaDetectada || (metodo.id === 'tarjeta_credito' ? 'CRÉDITO' : 'DÉBITO') }}
+                    </span>
+                  </div>
+                  <div class="tarjeta-preview-num">{{ numeroTarjetaVisual }}</div>
+                  <div class="tarjeta-preview-bottom">
+                    <div>
+                      <small>TITULAR</small>
+                      <span>{{ (titularTarjeta || 'NOMBRE Y APELLIDO') | uppercase }}</span>
+                    </div>
+                    <div>
+                      <small>VENCE</small>
+                      <span>{{ vencimiento || 'MM/AA' }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tarjeta-form-grid">
+                  <div class="campo-checkout-group full-col">
+                    <label>Número de Tarjeta</label>
+                    <input
+                      type="text"
+                      [ngModel]="numeroTarjeta"
+                      (ngModelChange)="onNumeroTarjetaInput($event)"
+                      placeholder="0000 0000 0000 0000"
+                      maxlength="19"
+                      inputmode="numeric"
+                      class="checkout-input"
+                    />
+                  </div>
+
+                  <div class="campo-checkout-group full-col">
+                    <label>Nombre y Apellido del Titular</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="titularTarjeta"
+                      placeholder="Como figura en la tarjeta"
+                      maxlength="45"
+                      class="checkout-input"
+                    />
+                  </div>
+
+                  <div class="campo-checkout-group">
+                    <label>Vencimiento</label>
+                    <input
+                      type="text"
+                      [ngModel]="vencimiento"
+                      (ngModelChange)="onVencimientoInput($event)"
+                      placeholder="MM/AA"
+                      maxlength="5"
+                      inputmode="numeric"
+                      class="checkout-input"
+                    />
+                  </div>
+
+                  <div class="campo-checkout-group">
+                    <label>CVV / Código</label>
+                    <input
+                      type="password"
+                      [ngModel]="cvv"
+                      (ngModelChange)="onCvvInput($event)"
+                      [placeholder]="marcaTarjetaDetectada === 'American Express' ? '1234' : '123'"
+                      [attr.maxlength]="marcaTarjetaDetectada === 'American Express' ? 4 : 3"
+                      inputmode="numeric"
+                      class="checkout-input"
+                    />
+                  </div>
+                </div>
+
+                <!-- SELECTOR DE CUOTAS (SOLO CRÉDITO) -->
+                @if (metodo.id === 'tarjeta_credito' && metodo.cuotasDisponibles?.length) {
+                  <div class="cuotas-selector-section">
+                    <label class="cuotas-label"><i class="fa-solid fa-layer-group"></i> Elegí la cantidad de cuotas:</label>
+                    <div class="cuotas-options-grid">
+                      @for (plan of metodo.cuotasDisponibles; track plan.cuotas) {
+                        <button
+                          type="button"
+                          class="cuota-chip-btn"
+                          [class.selected]="cuotasSeleccionadas() === plan.cuotas"
+                          (click)="seleccionarPlanCuota(plan)"
+                        >
+                          <div class="cuota-chip-main">
+                            <strong>{{ plan.cuotas }}x ${{ calcularResumenParaPlan(metodo, plan).montoCuota }}</strong>
+                            @if (plan.recargoPorcentaje === 0) {
+                              <span class="cuota-sin-int">Sin interés</span>
+                            } @else {
+                              <span class="cuota-con-rec">+{{ plan.recargoPorcentaje }}%</span>
+                            }
+                          </div>
+                          <small>Total: ${{ calcularResumenParaPlan(metodo, plan).totalFinal }}</small>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+
+              <!-- 4. TRANSFERENCIA BANCARIA -->
+              @if (metodo.id === 'transferencia') {
+                <div class="transferencia-box-pro">
+                  <div class="dato-copiable-row">
+                    <div>
+                      <small>Alias</small>
+                      <strong>{{ metodo.alias || 'CAXAMBU.CAFE.MP' }}</strong>
+                    </div>
+                    <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.alias || 'CAXAMBU.CAFE.MP', 'Alias')">
+                      <i class="fa-regular fa-copy"></i> Copiar
+                    </button>
+                  </div>
+
+                  <div class="dato-copiable-row">
+                    <div>
+                      <small>CVU / CBU</small>
+                      <strong class="cvu-mono">{{ metodo.cvu || '0000003100043829104829' }}</strong>
+                    </div>
+                    <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.cvu || '0000003100043829104829', 'CVU')">
+                      <i class="fa-regular fa-copy"></i> Copiar
+                    </button>
+                  </div>
+
+                  <div class="transf-meta-row">
+                    <span><strong>Titular:</strong> {{ metodo.titular || 'Mariano Ariel Armesto' }}</span>
+                    @if (metodo.banco) {
+                      <span><strong>Entidad:</strong> {{ metodo.banco }}</span>
+                    }
+                  </div>
+
+                  <div class="campo-checkout-group" style="margin-top: 1rem;">
+                    <label>N° de Comprobante / Referencia <small>(opcional)</small></label>
+                    <input type="text" [(ngModel)]="comprobanteRef" class="checkout-input" placeholder="Ingresá el N° de operación o envialo por WhatsApp" maxlength="40" />
+                  </div>
+                </div>
+              }
+
+              <!-- 5. EFECTIVO CON CALCULADORA DE VUELTO -->
+              @if (metodo.id === 'efectivo') {
+                <div class="efectivo-box-pro">
+                  <label class="checkbox-pago-justo">
+                    <input type="checkbox" [(ngModel)]="pagoJusto" />
+                    <span>Abono con el monto justo (${{ resumenPago().totalFinal }})</span>
+                  </label>
+
+                  @if (!pagoJusto) {
+                    <div class="campo-checkout-group" style="margin-top: 1rem;">
+                      <label>¿Con cuánto abonás? ($)</label>
+                      <input
+                        type="number"
+                        [(ngModel)]="abonaCon"
+                        [min]="resumenPago().totalFinal"
+                        placeholder="Ej: 20000"
+                        class="checkout-input"
+                      />
+                    </div>
+
+                    @if (abonaCon && abonaCon >= resumenPago().totalFinal) {
+                      <div class="vuelto-preview-pill">
+                        <i class="fa-solid fa-coins"></i>
+                        <span>Te llevamos <strong>${{ vueltoCalculado }}</strong> de vuelto.</span>
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- RESUMEN DINÁMICO DE TOTALES -->
+          <div class="checkout-resumen-totales">
+            <div class="resumen-linea">
+              <span>Subtotal ({{ carrito().length }} prod.)</span>
+              <span>${{ resumenPago().subtotal }}</span>
+            </div>
+
+            @if (resumenPago().descuentoMonto > 0) {
+              <div class="resumen-linea linea-descuento">
+                <span><i class="fa-solid fa-tag"></i> Descuento ({{ resumenPago().descuentoPorcentaje }}% OFF)</span>
+                <strong>-${{ resumenPago().descuentoMonto }}</strong>
+              </div>
+            }
+
+            @if (resumenPago().recargoMonto > 0) {
+              <div class="resumen-linea linea-recargo">
+                <span><i class="fa-solid fa-percent"></i> Recargo financiación (+{{ resumenPago().recargoPorcentaje }}%)</span>
+                <strong>+${{ resumenPago().recargoMonto }}</strong>
+              </div>
+            }
+
+            <div class="resumen-linea linea-total-final">
+              <span>Total a Pagar</span>
+              <strong>${{ resumenPago().totalFinal }}</strong>
+            </div>
+
+            @if (resumenPago().cuotas > 1) {
+              <div class="resumen-cuotas-sub">
+                En {{ resumenPago().cuotas }} cuotas de <strong>${{ resumenPago().montoCuota }}</strong>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="checkout-footer">
           <button
             type="button"
-            (click)="metodoPagoSeleccionado = 'Efectivo'"
-            [style.background]="metodoPagoSeleccionado === 'Efectivo' ? '#27ae60' : '#faf8f5'"
-            [style.color]="metodoPagoSeleccionado === 'Efectivo' ? 'white' : '#444'"
-            [style.border]="metodoPagoSeleccionado === 'Efectivo' ? '2px solid #27ae60' : '1.5px solid #ded5ca'"
-            style="padding: 1.2rem 0.6rem; border-radius: 10px; font-size: 1.25rem; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; transition: all 0.2s;"
+            class="btn-confirmar-pago-pro"
+            (click)="confirmarPago()"
+            [disabled]="procesandoPago()"
           >
-            <i class="fa-solid fa-money-bill-wave" style="font-size: 1.8rem;"></i>
-            Efectivo
+            @if (procesandoPago()) {
+              <i class="fa-solid fa-spinner fa-spin"></i> Procesando pago...
+            } @else {
+              <i class="fa-solid fa-lock"></i> Confirmar Pedido · ${{ resumenPago().totalFinal }}
+            }
           </button>
         </div>
 
-        @if (errorPago()) {
-          <div style="background-color: #fee; color: #c00; padding: 1rem; border-radius: 6px; margin-bottom: 1.5rem; font-size: 1.3rem; text-align: center;">
-            {{ errorPago() }}
-          </div>
-        }
-
-        <!-- SI ELIGE MERCADO PAGO / TARJETA -->
-        @if (metodoPagoSeleccionado === 'Mercado Pago') {
-          <div style="margin-bottom: 1.5rem;">
-            <label style="display: block; font-size: 1.3rem; margin-bottom: 0.5rem; color: #555; font-weight: 600;">Número de Tarjeta</label>
-            <input type="text" [(ngModel)]="numeroTarjeta" placeholder="0000 0000 0000 0000" maxlength="19" style="width: 100%; padding: 1rem; border: 1.5px solid #ddd; border-radius: 8px; font-size: 1.4rem; font-family: inherit;">
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
-            <div>
-              <label style="display: block; font-size: 1.3rem; margin-bottom: 0.5rem; color: #555; font-weight: 600;">Vencimiento</label>
-              <input type="text" [(ngModel)]="vencimiento" placeholder="MM/AA" maxlength="5" style="width: 100%; padding: 1rem; border: 1.5px solid #ddd; border-radius: 8px; font-size: 1.4rem; font-family: inherit;">
-            </div>
-            <div>
-              <label style="display: block; font-size: 1.3rem; margin-bottom: 0.5rem; color: #555; font-weight: 600;">CVV</label>
-              <input type="password" [(ngModel)]="cvv" placeholder="123" maxlength="3" style="width: 100%; padding: 1rem; border: 1.5px solid #ddd; border-radius: 8px; font-size: 1.4rem; font-family: inherit;">
-            </div>
-          </div>
-        }
-
-        <!-- SI ELIGE TRANSFERENCIA -->
-        @if (metodoPagoSeleccionado === 'Transferencia') {
-          <div style="background: #f7f4ff; border: 1.5px dashed #6c5ce7; border-radius: 10px; padding: 1.5rem; margin-bottom: 2rem; font-size: 1.3rem; color: #444;">
-            <p style="margin: 0 0 0.6rem 0; font-weight: 700; color: #6c5ce7;">Datos para la Transferencia Bancaria:</p>
-            <p style="margin: 0.3rem 0;"><strong>Alias:</strong> CAXAMBU.CAFE.MP</p>
-            <p style="margin: 0.3rem 0;"><strong>CVU:</strong> 0000003100043829104829</p>
-            <p style="margin: 0.3rem 0;"><strong>Titular:</strong> Mariano Ariel Armesto</p>
-            <small style="color: #777; display: block; margin-top: 0.8rem;">Podrás enviar el comprobante por WhatsApp al confirmar.</small>
-          </div>
-        }
-
-        <!-- SI ELIGE EFECTIVO -->
-        @if (metodoPagoSeleccionado === 'Efectivo') {
-          <div style="background: #f2faf5; border: 1.5px dashed #27ae60; border-radius: 10px; padding: 1.5rem; margin-bottom: 2rem; font-size: 1.3rem; color: #444;">
-            <p style="margin: 0 0 0.5rem 0; font-weight: 700; color: #27ae60;"><i class="fa-solid fa-hand-holding-dollar"></i> Pago Contra Entrega:</p>
-            <p style="margin: 0;">Abonás el monto en efectivo al momento de recibir tu pedido o retirarlo por la sucursal.</p>
-          </div>
-        }
-
-        <button (click)="confirmarPago()" [disabled]="procesandoPago()" style="width: 100%; background-color: #27ae60; color: white; border: none; padding: 1.4rem; border-radius: 8px; font-size: 1.6rem; font-weight: bold; cursor: pointer; text-transform: uppercase; transition: all 0.25s;">
-          @if (procesandoPago()) {
-            Procesando... <i class="fa-solid fa-spinner fa-spin"></i>
-          } @else {
-            Confirmar Pedido ({{ metodoPagoSeleccionado }})
-          }
-        </button>
       </div>
     </div>
   }
@@ -312,7 +570,7 @@
   <!-- MODAL DE PEDIDO CONFIRMADO CON ENVÍO DIRECTO A WHATSAPP -->
   @if (pedidoExitoso(); as ped) {
     <div class="modal-overlay" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.65); display: flex; justify-content: center; align-items: center; z-index: 10000; padding: 1.5rem;">
-      <div class="modal-content" style="background: white; padding: 3rem; border-radius: 16px; width: 100%; max-width: 500px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); position: relative;">
+      <div class="modal-content modal-exito-pro" style="background: white; padding: 3rem; border-radius: 16px; width: 100%; max-width: 500px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.25); position: relative;">
         
         <button (click)="cerrarModalExito()" style="position: absolute; top: 1.5rem; right: 2rem; background: none; border: none; font-size: 2.5rem; cursor: pointer; color: #888;">&times;</button>
         
@@ -325,18 +583,44 @@
           Tu orden <strong>{{ ped.numeroCompra }}</strong> fue registrada en el sistema y tu comprobante PDF ya se descargó automáticamente.
         </p>
 
-        <div style="background: #faf8f5; border: 1px dashed #d5c8b8; border-radius: 10px; padding: 1.5rem; margin-bottom: 2.5rem; text-align: left; font-size: 1.35rem;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.6rem;">
-            <span style="color: #777;">Total Pagado:</span>
-            <strong style="color: var(--primary-color); font-size: 1.5rem;">${{ ped.total }}</strong>
+        <div class="exito-resumen-box">
+          <div class="exito-resumen-row">
+            <span>Forma de Pago:</span>
+            <strong>{{ ped.metodoPago }}</strong>
           </div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.6rem;">
-            <span style="color: #777;">Forma de Pago:</span>
-            <strong style="color: #444;">{{ ped.metodoPago }}</strong>
-          </div>
-          <div style="display: flex; justify-content: space-between;">
-            <span style="color: #777;">Artículos:</span>
-            <span>{{ ped.items.length }} producto(s)</span>
+          @if (ped.detallePago?.descuentoMonto > 0) {
+            <div class="exito-resumen-row" style="color: #27ae60;">
+              <span>Descuento ({{ ped.detallePago.descuentoPorcentaje }}%):</span>
+              <strong>-${{ ped.detallePago.descuentoMonto }}</strong>
+            </div>
+          }
+          @if (ped.detallePago?.recargoMonto > 0) {
+            <div class="exito-resumen-row" style="color: #d35400;">
+              <span>Recargo ({{ ped.detallePago.recargoPorcentaje }}%):</span>
+              <strong>+${{ ped.detallePago.recargoMonto }}</strong>
+            </div>
+          }
+          @if (ped.detallePago?.cuotas > 1) {
+            <div class="exito-resumen-row">
+              <span>Financiación:</span>
+              <strong>{{ ped.detallePago.cuotas }} cuotas de ${{ ped.detallePago.montoCuota }}</strong>
+            </div>
+          }
+          @if (ped.detallePago?.comprobanteRef) {
+            <div class="exito-resumen-row">
+              <span>N° Referencia:</span>
+              <strong>{{ ped.detallePago.comprobanteRef }}</strong>
+            </div>
+          }
+          @if (ped.detallePago?.abonaCon) {
+            <div class="exito-resumen-row">
+              <span>Efectivo:</span>
+              <strong>Abona ${{ ped.detallePago.abonaCon }} (Vuelto: ${{ ped.detallePago.vuelto || 0 }})</strong>
+            </div>
+          }
+          <div class="exito-resumen-row exito-total-row">
+            <span>Total Final:</span>
+            <strong style="color: var(--primary-color); font-size: 1.6rem;">${{ ped.total }}</strong>
           </div>
         </div>
 

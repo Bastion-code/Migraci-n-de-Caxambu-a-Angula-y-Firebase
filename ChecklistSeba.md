@@ -17,4 +17,5 @@
 - [x] ✅ **Control de Stock y WhatsApp:** Badges de bajo stock, bloqueo de agotados y alerta a WhatsApp.
 - [x] ✅ **Confirmación de Pedidos por WhatsApp:** Envío de comprobante detallado directo al WhatsApp de Mariano.
 - [x] ✅ **Página Admin (Gestión de Inventario y Pedidos):** Actualización de stock, precios y aprobación/rechazo en tiempo real.
+- [x] ✅ **Métodos de Pago Dinámicos (Tienda + Admin):** Checkout con Mercado Pago/QR, Tarjeta de Crédito (cuotas configurables), Débito, Transferencia (copiar Alias/CVU + comprobante) y Efectivo (calculadora de vuelto), todo gestionable en tiempo real desde Firestore en el Panel Admin.
 - [x] ✅ **Página Soporte:** Integrado con enlace directo al WhatsApp oficial de Caxambú.

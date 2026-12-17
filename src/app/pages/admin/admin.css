@@ -856,6 +856,18 @@
   border: 1px solid #c8e6c9;
 }
 
+.badge-metodo-pago.metodo-credito {
+  background: #fff3e0;
+  color: #d35400;
+  border: 1px solid #ffe0b2;
+}
+
+.badge-metodo-pago.metodo-debito {
+  background: #e3f2fd;
+  color: #1565c0;
+  border: 1px solid #bbdefb;
+}
+
 .historial-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1191,6 +1203,18 @@ body.dark-mode .badge-metodo-pago.metodo-efectivo {
   border-color: rgba(39, 174, 96, 0.3);
 }
 
+body.dark-mode .badge-metodo-pago.metodo-credito {
+  background: rgba(230, 126, 34, 0.18);
+  color: #f39c12;
+  border-color: rgba(230, 126, 34, 0.35);
+}
+
+body.dark-mode .badge-metodo-pago.metodo-debito {
+  background: rgba(41, 128, 185, 0.18);
+  color: #5dade2;
+  border-color: rgba(41, 128, 185, 0.35);
+}
+
 /* Botón para eliminar pedido */
 .btn-eliminar-pedido-card {
   width: 28px;
@@ -1460,6 +1484,517 @@ body.dark-mode .btn-modal-cancelar:hover {
 }
 
 /* ==========================================================================
+   9. GESTIÓN DINÁMICA DE MÉTODOS DE PAGO & DETALLES EN PEDIDOS
+   ========================================================================== */
+.metodos-pago-panel {
+  margin-bottom: 3.5rem;
+}
+
+.metodos-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.metodos-panel-header h3 {
+  font-size: 2rem;
+  color: var(--primary-color, #402723);
+  margin: 0 0 0.4rem 0;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.badge-activos-count {
+  font-size: 1.15rem;
+  font-weight: 700;
+  background: #eafaf1;
+  color: #27ae60;
+  border: 1px solid #c8e6c9;
+  padding: 0.25rem 0.9rem;
+  border-radius: 20px;
+}
+
+.metodos-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.btn-toggle-panel,
+.btn-restaurar-pagos,
+.btn-guardar-pagos {
+  padding: 0.95rem 1.5rem;
+  border-radius: 10px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-toggle-panel {
+  background: #f5f0ea;
+  color: #402723;
+  border: 1.5px solid #dfd4c7;
+}
+.btn-toggle-panel:hover {
+  background: #ebe2d7;
+}
+
+.btn-restaurar-pagos {
+  background: #ffffff;
+  color: #666;
+  border: 1.5px solid #ddd;
+}
+.btn-restaurar-pagos:hover {
+  background: #f5f5f5;
+  color: #222;
+}
+
+.btn-guardar-pagos {
+  background: #27ae60;
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 14px rgba(39, 174, 96, 0.28);
+}
+.btn-guardar-pagos:hover {
+  background: #219150;
+  transform: translateY(-1px);
+}
+.btn-guardar-pagos:disabled,
+.btn-restaurar-pagos:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.metodos-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.metodo-config-card {
+  background: #fdfcfb;
+  border: 1.5px solid #ece3d8;
+  border-top: 4px solid var(--primary-color, #402723);
+  border-radius: 14px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.3rem;
+  transition: all 0.25s ease;
+}
+
+.metodo-config-card.metodo-inactivo {
+  opacity: 0.62;
+  filter: grayscale(35%);
+  background: #f6f4f2;
+}
+
+.metodo-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.metodo-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.metodo-icon-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  flex-shrink: 0;
+}
+
+.metodo-nombre-title {
+  margin: 0 0 0.35rem 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #2c201c;
+}
+
+.metodo-resumen-badges {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.badge-ajuste {
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.badge-desc {
+  background: #eafaf1;
+  color: #1e8449;
+}
+
+.badge-rec {
+  background: #fef5e7;
+  color: #d35400;
+}
+
+.badge-neutro {
+  background: #f0ece7;
+  color: #777;
+}
+
+/* Switch toggle */
+.switch-metodo {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.switch-metodo input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #ccc;
+  transition: 0.25s;
+  border-radius: 26px;
+}
+
+.switch-slider::before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.25s;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.switch-metodo input:checked + .switch-slider {
+  background-color: #27ae60;
+}
+
+.switch-metodo input:checked + .switch-slider::before {
+  transform: translateX(22px);
+}
+
+.metodo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.metodo-field label {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #665850;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.metodo-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.input-config {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 1.5px solid #ded5ca;
+  border-radius: 8px;
+  font-size: 1.3rem;
+  color: #333;
+  background: #ffffff;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-config:focus {
+  outline: none;
+  border-color: var(--primary-color, #402723);
+  box-shadow: 0 0 0 2px rgba(64, 39, 35, 0.12);
+}
+
+.input-percent-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-percent-wrap .input-config {
+  padding-right: 2.6rem;
+}
+
+.input-percent-wrap span {
+  position: absolute;
+  right: 1rem;
+  font-weight: 700;
+  color: #888;
+  font-size: 1.25rem;
+}
+
+.metodo-subbox {
+  background: #f6f1eb;
+  border: 1px dashed #d7c9b9;
+  border-radius: 10px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.metodo-subbox-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.metodo-subbox-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #402723;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-add-cuota {
+  background: #402723;
+  color: #fff;
+  border: none;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.btn-add-cuota:hover {
+  background: #5c3a33;
+}
+
+.cuotas-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.cuota-config-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: #ffffff;
+  border: 1px solid #e6ddd2;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+
+.cuota-input-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.input-mini {
+  width: 58px;
+  padding: 0.45rem 0.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.cuota-unit {
+  font-size: 1.1rem;
+  color: #777;
+  white-space: nowrap;
+}
+
+.cuota-tag {
+  margin-left: auto;
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #fef5e7;
+  color: #d35400;
+  white-space: nowrap;
+}
+
+.cuota-tag.sin-interes {
+  background: #eafaf1;
+  color: #27ae60;
+}
+
+.btn-del-cuota {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: #fdecea;
+  color: #c0392b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.btn-del-cuota:hover {
+  background: #e74c3c;
+  color: #fff;
+}
+
+/* Pills de detalle de pago en tarjetas de pedidos */
+.detalle-pago-admin-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.pill-pago-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  border-radius: 8px;
+  background: #f2ece4;
+  color: #4a372f;
+}
+
+.pill-pago-info.pill-descuento {
+  background: #eafaf1;
+  color: #1e8449;
+}
+
+.pill-pago-info.pill-recargo {
+  background: #fef5e7;
+  color: #d35400;
+}
+
+.pill-pago-info.pill-cuotas {
+  background: #fff3e0;
+  color: #e67e22;
+}
+
+.pill-pago-info.pill-tarjeta {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.pill-pago-info.pill-ref {
+  background: #ede7f6;
+  color: #512da8;
+}
+
+.pill-pago-info.pill-efectivo {
+  background: #e8f8f0;
+  color: #1b5e20;
+}
+
+/* Dark Mode para Gestión de Métodos de Pago */
+body.dark-mode .metodos-panel-header h3,
+body.dark-mode .metodo-nombre-title,
+body.dark-mode .metodo-subbox-title {
+  color: #f5eee6;
+}
+
+body.dark-mode .metodo-config-card {
+  background: #1e1917;
+  border-color: #3a302b;
+}
+
+body.dark-mode .metodo-config-card.metodo-inactivo {
+  background: #181413;
+}
+
+body.dark-mode .metodo-field label {
+  color: #b7a89c;
+}
+
+body.dark-mode .input-config {
+  background: #151110;
+  border-color: #463a35;
+  color: #f5eee6;
+}
+
+body.dark-mode .metodo-subbox {
+  background: #26201d;
+  border-color: #443833;
+}
+
+body.dark-mode .cuota-config-row {
+  background: #1a1514;
+  border-color: #3c322d;
+}
+
+body.dark-mode .btn-toggle-panel,
+body.dark-mode .btn-restaurar-pagos {
+  background: #2c2420;
+  border-color: #463a35;
+  color: #e8ddd3;
+}
+
+body.dark-mode .badge-neutro {
+  background: #332a26;
+  color: #bbb;
+}
+
+body.dark-mode .pill-pago-info {
+  background: #2c2420;
+  color: #e2d5c8;
+}
+body.dark-mode .pill-pago-info.pill-descuento {
+  background: rgba(39, 174, 96, 0.2);
+  color: #58d68d;
+}
+body.dark-mode .pill-pago-info.pill-recargo,
+body.dark-mode .pill-pago-info.pill-cuotas {
+  background: rgba(230, 126, 34, 0.2);
+  color: #f5b041;
+}
+body.dark-mode .pill-pago-info.pill-tarjeta {
+  background: rgba(41, 128, 185, 0.22);
+  color: #5dade2;
+}
+body.dark-mode .pill-pago-info.pill-ref {
+  background: rgba(108, 92, 231, 0.22);
+  color: #a29bfe;
+}
+
+/* ==========================================================================
    8. RESPONSIVE DESIGN
    ========================================================================== */
 @media (max-width: 1200px) {
@@ -1476,6 +2011,12 @@ body.dark-mode .btn-modal-cancelar:hover {
     grid-template-columns: 1fr;
   }
   .historial-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .metodos-config-grid {
+    grid-template-columns: 1fr;
+  }
+  .metodo-field-row {
     grid-template-columns: 1fr;
   }
 }

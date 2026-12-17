@@ -225,6 +225,40 @@
 
               <!-- Balance Financiero de la Venta -->
               <div class="balance-venta-box">
+                @if (pedido.detallePago) {
+                  <div class="detalle-pago-admin-pills">
+                    @if (pedido.detallePago.descuentoMonto > 0) {
+                      <span class="pill-pago-info pill-descuento">
+                        <i class="fa-solid fa-tag"></i> -{{ pedido.detallePago.descuentoPorcentaje }}% (-${{ pedido.detallePago.descuentoMonto }})
+                      </span>
+                    }
+                    @if (pedido.detallePago.recargoMonto > 0) {
+                      <span class="pill-pago-info pill-recargo">
+                        <i class="fa-solid fa-percent"></i> +{{ pedido.detallePago.recargoPorcentaje }}% (+${{ pedido.detallePago.recargoMonto }})
+                      </span>
+                    }
+                    @if (pedido.detallePago.cuotas && pedido.detallePago.cuotas > 1) {
+                      <span class="pill-pago-info pill-cuotas">
+                        <i class="fa-solid fa-calendar-check"></i> {{ pedido.detallePago.cuotas }}x ${{ pedido.detallePago.montoCuota }}
+                      </span>
+                    }
+                    @if (pedido.detallePago.ultimos4Digitos) {
+                      <span class="pill-pago-info pill-tarjeta">
+                        <i class="fa-regular fa-credit-card"></i> {{ pedido.detallePago.marcaTarjeta || 'Tarjeta' }} •••• {{ pedido.detallePago.ultimos4Digitos }}
+                      </span>
+                    }
+                    @if (pedido.detallePago.comprobanteRef) {
+                      <span class="pill-pago-info pill-ref">
+                        <i class="fa-solid fa-hashtag"></i> Ref: {{ pedido.detallePago.comprobanteRef }}
+                      </span>
+                    }
+                    @if (pedido.detallePago.abonaCon) {
+                      <span class="pill-pago-info pill-efectivo">
+                        <i class="fa-solid fa-hand-holding-dollar"></i> Abona ${{ pedido.detallePago.abonaCon }} (Vuelto ${{ pedido.detallePago.vuelto || 0 }})
+                      </span>
+                    }
+                  </div>
+                }
                 <div class="balance-item">
                   <span>Total Venta:</span>
                   <strong>${{ pedido.total }}</strong>
@@ -262,13 +296,174 @@
 
     </div>
 
+    <!-- SECCIÓN MEDIA: GESTIÓN DINÁMICA DE MÉTODOS DE PAGO -->
+    <section class="admin-panel-card metodos-pago-panel">
+      <div class="metodos-panel-header">
+        <div>
+          <h3>
+            <i class="fa-solid fa-wallet"></i> Gestión de Métodos de Pago
+            <span class="badge-activos-count">{{ cantidadMetodosActivos() }}/{{ metodosPago().length }} activos</span>
+          </h3>
+          <p class="panel-desc">
+            Activá o desactivá medios de pago, ajustá descuentos/recargos, planes de cuotas y datos de cuenta. Los cambios se aplican al instante en la Tienda.
+          </p>
+        </div>
+
+        <div class="metodos-panel-actions">
+          <button type="button" class="btn-toggle-panel" (click)="togglePanelMetodos()">
+            <i class="fa-solid" [ngClass]="panelMetodosAbierto() ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            {{ panelMetodosAbierto() ? 'Contraer' : 'Expandir' }}
+          </button>
+          @if (panelMetodosAbierto()) {
+            <button type="button" class="btn-restaurar-pagos" (click)="restaurarMetodosDefecto()" [disabled]="guardandoMetodos()">
+              <i class="fa-solid fa-rotate-left"></i> Restaurar
+            </button>
+            <button type="button" class="btn-guardar-pagos" (click)="guardarConfiguracionPagos()" [disabled]="guardandoMetodos()">
+              @if (guardandoMetodos()) {
+                <i class="fa-solid fa-spinner fa-spin"></i> Guardando...
+              } @else {
+                <i class="fa-solid fa-floppy-disk"></i> Guardar Configuración
+              }
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (panelMetodosAbierto()) {
+        <div class="metodos-config-grid">
+          @for (metodo of metodosPago(); track metodo.id) {
+            <div class="metodo-config-card" [class.metodo-inactivo]="!metodo.activo" [style.border-top-color]="metodo.color">
+              
+              <!-- Encabezado de la tarjeta + Switch -->
+              <div class="metodo-card-top">
+                <div class="metodo-title-wrap">
+                  <span class="metodo-icon-circle" [style.background]="metodo.color + '1a'" [style.color]="metodo.color">
+                    <i class="fa-solid" [ngClass]="metodo.icono"></i>
+                  </span>
+                  <div>
+                    <h4 class="metodo-nombre-title">{{ metodo.nombre }}</h4>
+                    <div class="metodo-resumen-badges">
+                      @if (metodo.descuentoPorcentaje > 0) {
+                        <span class="badge-ajuste badge-desc">{{ metodo.descuentoPorcentaje }}% OFF</span>
+                      }
+                      @if (metodo.recargoPorcentaje > 0) {
+                        <span class="badge-ajuste badge-rec">+{{ metodo.recargoPorcentaje }}% recargo</span>
+                      }
+                      @if (metodo.descuentoPorcentaje === 0 && metodo.recargoPorcentaje === 0) {
+                        <span class="badge-ajuste badge-neutro">Precio lista</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <label class="switch-metodo" [title]="metodo.activo ? 'Desactivar método' : 'Activar método'">
+                  <input type="checkbox" [checked]="metodo.activo" (change)="toggleMetodoActivo(metodo)" />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <!-- Descripción editable -->
+              <div class="metodo-field">
+                <label>Subtítulo en Checkout</label>
+                <input type="text" [(ngModel)]="metodo.descripcion" class="input-config" placeholder="Descripción breve..." />
+              </div>
+
+              <!-- Descuento y Recargo -->
+              <div class="metodo-field-row">
+                <div class="metodo-field">
+                  <label>Descuento (%)</label>
+                  <div class="input-percent-wrap">
+                    <input type="number" [(ngModel)]="metodo.descuentoPorcentaje" min="0" max="90" class="input-config" />
+                    <span>%</span>
+                  </div>
+                </div>
+                <div class="metodo-field">
+                  <label>Recargo base (%)</label>
+                  <div class="input-percent-wrap">
+                    <input type="number" [(ngModel)]="metodo.recargoPorcentaje" min="0" max="200" class="input-config" />
+                    <span>%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Campos bancarios / cuenta (Transferencia y Mercado Pago) -->
+              @if (metodo.id === 'transferencia' || metodo.id === 'mercadopago') {
+                <div class="metodo-subbox">
+                  <div class="metodo-subbox-title">
+                    <i class="fa-solid fa-building-columns"></i> Datos de Cuenta / Acreditación
+                  </div>
+                  <div class="metodo-field-row">
+                    <div class="metodo-field">
+                      <label>Alias</label>
+                      <input type="text" [(ngModel)]="metodo.alias" class="input-config" placeholder="Ej: CAXAMBU.CAFE.MP" />
+                    </div>
+                    <div class="metodo-field">
+                      <label>Banco / Billetera</label>
+                      <input type="text" [(ngModel)]="metodo.banco" class="input-config" placeholder="Ej: Mercado Pago" />
+                    </div>
+                  </div>
+                  <div class="metodo-field">
+                    <label>CVU / CBU</label>
+                    <input type="text" [(ngModel)]="metodo.cvu" class="input-config" placeholder="22 dígitos" />
+                  </div>
+                  <div class="metodo-field">
+                    <label>Titular</label>
+                    <input type="text" [(ngModel)]="metodo.titular" class="input-config" placeholder="Nombre del titular" />
+                  </div>
+                </div>
+              }
+
+              <!-- Planes de Cuotas (Tarjeta de Crédito) -->
+              @if (metodo.id === 'tarjeta_credito') {
+                <div class="metodo-subbox">
+                  <div class="metodo-subbox-header">
+                    <span class="metodo-subbox-title"><i class="fa-solid fa-layer-group"></i> Planes de Cuotas</span>
+                    <button type="button" class="btn-add-cuota" (click)="agregarPlanCuota(metodo)">
+                      <i class="fa-solid fa-plus"></i> Agregar
+                    </button>
+                  </div>
+                  <div class="cuotas-config-list">
+                    @for (plan of metodo.cuotasDisponibles || []; track $index) {
+                      <div class="cuota-config-row">
+                        <div class="cuota-input-group">
+                          <input type="number" [(ngModel)]="plan.cuotas" min="1" max="24" class="input-config input-mini" />
+                          <span class="cuota-unit">cuota(s)</span>
+                        </div>
+                        <div class="cuota-input-group">
+                          <input type="number" [(ngModel)]="plan.recargoPorcentaje" min="0" max="200" class="input-config input-mini" />
+                          <span class="cuota-unit">% rec.</span>
+                        </div>
+                        <span class="cuota-tag" [class.sin-interes]="plan.recargoPorcentaje === 0">
+                          {{ plan.recargoPorcentaje === 0 ? 'Sin interés' : '+' + plan.recargoPorcentaje + '%' }}
+                        </span>
+                        <button type="button" class="btn-del-cuota" (click)="eliminarPlanCuota(metodo, $index)" title="Quitar plan">
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Instrucciones adicionales -->
+              <div class="metodo-field">
+                <label>Instrucciones para el cliente</label>
+                <input type="text" [(ngModel)]="metodo.instrucciones" class="input-config" placeholder="Mensaje visible en el checkout..." />
+              </div>
+
+            </div>
+          }
+        </div>
+      }
+    </section>
+
     <!-- SECCIÓN INFERIOR: HISTORIAL DE VENTAS ORGANIZADO POR DÍA Y MÉTODO DE PAGO -->
     <section class="admin-panel-card historial-panel">
       
       <div class="historial-header-bar">
         <div>
           <h3><i class="fa-solid fa-receipt"></i> Historial de Ventas & Balance Comercial</h3>
-          <p class="panel-desc">Registro histórico agrupado por día y día de la semana, con método de pago (Efectivo / Transferencia / Mercado Pago) y ganancia neta.</p>
+          <p class="panel-desc">Registro histórico agrupado por día y día de la semana, desglosado por medio de pago y ganancia neta.</p>
         </div>
 
         <!-- Filtros duales: Estado y Método de Pago -->
@@ -279,7 +474,13 @@
               Todos los medios
             </button>
             <button class="btn-filtro-pago metodo-btn-mp" [class.activo]="filtroMetodoPago() === 'Mercado Pago'" (click)="cambiarFiltroMetodo('Mercado Pago')">
-              <i class="fa-solid fa-mobile-screen-button"></i> Mercado Pago (${{ totalVentasMP() }})
+              <i class="fa-solid fa-qrcode"></i> Mercado Pago (${{ totalVentasMP() }})
+            </button>
+            <button class="btn-filtro-pago metodo-btn-credito" [class.activo]="filtroMetodoPago() === 'Tarjeta de Crédito'" (click)="cambiarFiltroMetodo('Tarjeta de Crédito')">
+              <i class="fa-solid fa-credit-card"></i> Crédito (${{ totalVentasCredito() }})
+            </button>
+            <button class="btn-filtro-pago metodo-btn-debito" [class.activo]="filtroMetodoPago() === 'Tarjeta de Débito'" (click)="cambiarFiltroMetodo('Tarjeta de Débito')">
+              <i class="fa-solid fa-money-check-dollar"></i> Débito (${{ totalVentasDebito() }})
             </button>
             <button class="btn-filtro-pago metodo-btn-transf" [class.activo]="filtroMetodoPago() === 'Transferencia'" (click)="cambiarFiltroMetodo('Transferencia')">
               <i class="fa-solid fa-building-columns"></i> Transferencia (${{ totalVentasTransferencia() }})
@@ -384,6 +585,40 @@
 
                   <!-- DESGLOSE FINANCIERO: PRECIO TOTAL Y GANANCIA X VENTA -->
                   <div class="order-financial-card">
+                    @if (pedido.detallePago) {
+                      <div class="detalle-pago-admin-pills">
+                        @if (pedido.detallePago.descuentoMonto > 0) {
+                          <span class="pill-pago-info pill-descuento">
+                            <i class="fa-solid fa-tag"></i> -{{ pedido.detallePago.descuentoPorcentaje }}% (-${{ pedido.detallePago.descuentoMonto }})
+                          </span>
+                        }
+                        @if (pedido.detallePago.recargoMonto > 0) {
+                          <span class="pill-pago-info pill-recargo">
+                            <i class="fa-solid fa-percent"></i> +{{ pedido.detallePago.recargoPorcentaje }}% (+${{ pedido.detallePago.recargoMonto }})
+                          </span>
+                        }
+                        @if (pedido.detallePago.cuotas && pedido.detallePago.cuotas > 1) {
+                          <span class="pill-pago-info pill-cuotas">
+                            <i class="fa-solid fa-calendar-check"></i> {{ pedido.detallePago.cuotas }}x ${{ pedido.detallePago.montoCuota }}
+                          </span>
+                        }
+                        @if (pedido.detallePago.ultimos4Digitos) {
+                          <span class="pill-pago-info pill-tarjeta">
+                            <i class="fa-regular fa-credit-card"></i> {{ pedido.detallePago.marcaTarjeta || 'Tarjeta' }} •••• {{ pedido.detallePago.ultimos4Digitos }}
+                          </span>
+                        }
+                        @if (pedido.detallePago.comprobanteRef) {
+                          <span class="pill-pago-info pill-ref">
+                            <i class="fa-solid fa-hashtag"></i> Ref: {{ pedido.detallePago.comprobanteRef }}
+                          </span>
+                        }
+                        @if (pedido.detallePago.abonaCon) {
+                          <span class="pill-pago-info pill-efectivo">
+                            <i class="fa-solid fa-hand-holding-dollar"></i> Abona ${{ pedido.detallePago.abonaCon }} (Vuelto ${{ pedido.detallePago.vuelto || 0 }})
+                          </span>
+                        }
+                      </div>
+                    }
                     <div class="financial-row">
                       <span class="financial-label">Precio Total Venta:</span>
                       <strong class="financial-total">${{ pedido.total }}</strong>
