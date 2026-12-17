@@ -61,16 +61,16 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
     descuentoPorcentaje: 0,
     recargoPorcentaje: 0,
     orden: 1,
-    alias: 'CAXAMBU.CAFE.MP',
-    cvu: '0000003100043829104829',
-    titular: 'Mariano Ariel Armesto',
-    banco: 'Mercado Pago',
-    instrucciones: 'Escaneá el código QR desde Mercado Pago o MODO, o enviá el total al alias indicado.'
+    alias: 'CAXAMBU',
+    cvu: '0000177500090216824833',
+    titular: 'Sebastian Vidal Salvarredi',
+    banco: 'Conexion de Altura SA',
+    instrucciones: 'Escaneá el QR de referencia o enviá el total al alias indicado. El pago queda sujeto a verificación.'
   },
   {
     id: 'tarjeta_credito',
     nombre: 'Tarjeta de Crédito',
-    descripcion: 'Visa, Mastercard, Amex — Hasta 12 cuotas',
+    descripcion: 'Visa, Mastercard — Hasta 12 cuotas (simulado)',
     icono: 'fa-credit-card',
     color: '#e67e22',
     activo: true,
@@ -78,24 +78,24 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
     recargoPorcentaje: 0,
     orden: 2,
     cuotasDisponibles: [
-      { cuotas: 1, recargoPorcentaje: 0 },
-      { cuotas: 3, recargoPorcentaje: 0 },
+      { cuotas: 1, recargoPorcentaje: 6 },
+      { cuotas: 3, recargoPorcentaje: 9 },
       { cuotas: 6, recargoPorcentaje: 12 },
       { cuotas: 12, recargoPorcentaje: 25 }
     ],
-    instrucciones: 'Elegí el plan de cuotas que mejor se adapte a tu compra.'
+    instrucciones: 'Simulación de pago en cuotas con tarjeta de crédito. No se realizan cobros reales ni se almacena la tarjeta.'
   },
   {
     id: 'tarjeta_debito',
     nombre: 'Tarjeta de Débito',
-    descripcion: 'Pago inmediato en 1 cuota sin recargo',
+    descripcion: 'Pago en 1 cuota con tarjeta de débito (simulado)',
     icono: 'fa-money-check-dollar',
     color: '#2980b9',
     activo: true,
     descuentoPorcentaje: 0,
-    recargoPorcentaje: 0,
+    recargoPorcentaje: 5,
     orden: 3,
-    instrucciones: 'Acreditación instantánea con cualquier tarjeta de débito bancaria.'
+    instrucciones: 'Simulación de pago en 1 cuota con tarjeta de débito. No se realizan cobros reales ni se almacena la tarjeta.'
   },
   {
     id: 'transferencia',
@@ -104,13 +104,13 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
     icono: 'fa-building-columns',
     color: '#6c5ce7',
     activo: true,
-    descuentoPorcentaje: 10,
-    recargoPorcentaje: 0,
+    descuentoPorcentaje: 0,
+    recargoPorcentaje: 3,
     orden: 4,
-    alias: 'CAXAMBU.CAFE.MP',
-    cvu: '0000003100043829104829',
-    titular: 'Mariano Ariel Armesto',
-    banco: 'Mercado Pago / Banco Nación',
+    alias: 'CAXAMBU',
+    cvu: '0000177500090216824833',
+    titular: 'Sebastian Vidal Salvarredi',
+    banco: 'Conexion de Altura SA',
     instrucciones: 'Realizá la transferencia y podés ingresar el N° de operación o enviarlo por WhatsApp.'
   },
   {
@@ -120,7 +120,7 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
     icono: 'fa-money-bill-wave',
     color: '#27ae60',
     activo: true,
-    descuentoPorcentaje: 10,
+    descuentoPorcentaje: 0,
     recargoPorcentaje: 0,
     orden: 5,
     instrucciones: 'Pago contra entrega o retiro en tienda. Indicá con cuánto abonás si necesitás vuelto.'

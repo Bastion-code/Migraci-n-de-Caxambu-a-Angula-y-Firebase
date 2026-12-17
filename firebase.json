@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "site": "caxambu-d133e",
     "public": "dist/caxambu-angular/browser",
