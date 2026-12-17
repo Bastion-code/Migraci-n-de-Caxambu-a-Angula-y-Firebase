@@ -10,29 +10,36 @@ describe('MetodoPagoService', () => {
     service = TestBed.inject(MetodoPagoService);
   });
 
-  it('debería aplicar descuento correctamente en efectivo', () => {
+  it('debería calcular precio lista en efectivo por defecto y aplicar descuentos personalizados', () => {
     const efectivo = METODOS_PAGO_DEFAULT.find(m => m.id === 'efectivo')!;
-    const resumen = service.calcularResumenPago(10000, efectivo, 1);
+    const resumenLista = service.calcularResumenPago(10000, efectivo, 1);
 
-    expect(resumen.descuentoPorcentaje).toBe(10);
-    expect(resumen.descuentoMonto).toBe(1000);
-    expect(resumen.totalFinal).toBe(9000);
-    expect(resumen.cuotas).toBe(1);
+    expect(resumenLista.descuentoPorcentaje).toBe(0);
+    expect(resumenLista.recargoPorcentaje).toBe(0);
+    expect(resumenLista.totalFinal).toBe(10000);
+
+    const resumenConDesc = service.calcularResumenPago(10000, { ...efectivo, descuentoPorcentaje: 10 }, 1);
+    expect(resumenConDesc.descuentoMonto).toBe(1000);
+    expect(resumenConDesc.totalFinal).toBe(9000);
   });
 
-  it('debería calcular cuotas sin interés y con recargo en tarjeta de crédito', () => {
+  it('debería calcular recargos configurados en débito, transferencia y cuotas de crédito', () => {
+    const debito = METODOS_PAGO_DEFAULT.find(m => m.id === 'tarjeta_debito')!;
+    const transferencia = METODOS_PAGO_DEFAULT.find(m => m.id === 'transferencia')!;
     const credito = METODOS_PAGO_DEFAULT.find(m => m.id === 'tarjeta_credito')!;
 
-    const tresCuotas = service.calcularResumenPago(12000, credito, 3);
-    expect(tresCuotas.recargoPorcentaje).toBe(0);
-    expect(tresCuotas.totalFinal).toBe(12000);
-    expect(tresCuotas.montoCuota).toBe(4000);
+    expect(service.calcularResumenPago(10000, debito, 1).totalFinal).toBe(10500);
+    expect(service.calcularResumenPago(10000, transferencia, 1).totalFinal).toBe(10300);
 
-    const seisCuotas = service.calcularResumenPago(10000, credito, 6);
-    expect(seisCuotas.recargoPorcentaje).toBe(12);
-    expect(seisCuotas.recargoMonto).toBe(1200);
-    expect(seisCuotas.totalFinal).toBe(11200);
-    expect(seisCuotas.montoCuota).toBe(Math.round(11200 / 6));
+    const tresCuotas = service.calcularResumenPago(10000, credito, 3);
+    expect(tresCuotas.recargoPorcentaje).toBe(9);
+    expect(tresCuotas.totalFinal).toBe(10900);
+    expect(tresCuotas.montoCuota).toBe(Math.round(10900 / 3));
+
+    const doceCuotas = service.calcularResumenPago(10000, credito, 12);
+    expect(doceCuotas.recargoPorcentaje).toBe(25);
+    expect(doceCuotas.totalFinal).toBe(12500);
+    expect(doceCuotas.montoCuota).toBe(Math.round(12500 / 12));
   });
 
   it('debería detectar marcas de tarjeta correctamente', () => {

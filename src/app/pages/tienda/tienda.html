@@ -331,9 +331,9 @@
                     <div class="dato-copiable-row">
                       <div>
                         <small>Alias</small>
-                        <strong>{{ metodo.alias || 'CAXAMBU.CAFE.MP' }}</strong>
+                        <strong>{{ metodo.alias || 'CAXAMBU' }}</strong>
                       </div>
-                      <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.alias || 'CAXAMBU.CAFE.MP', 'Alias')">
+                      <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.alias || 'CAXAMBU', 'Alias')">
                         <i class="fa-regular fa-copy"></i> Copiar
                       </button>
                     </div>
@@ -459,9 +459,9 @@
                   <div class="dato-copiable-row">
                     <div>
                       <small>Alias</small>
-                      <strong>{{ metodo.alias || 'CAXAMBU.CAFE.MP' }}</strong>
+                      <strong>{{ metodo.alias || 'CAXAMBU' }}</strong>
                     </div>
-                    <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.alias || 'CAXAMBU.CAFE.MP', 'Alias')">
+                    <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.alias || 'CAXAMBU', 'Alias')">
                       <i class="fa-regular fa-copy"></i> Copiar
                     </button>
                   </div>
@@ -469,15 +469,15 @@
                   <div class="dato-copiable-row">
                     <div>
                       <small>CVU / CBU</small>
-                      <strong class="cvu-mono">{{ metodo.cvu || '0000003100043829104829' }}</strong>
+                      <strong class="cvu-mono">{{ metodo.cvu || '0000177500090216824833' }}</strong>
                     </div>
-                    <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.cvu || '0000003100043829104829', 'CVU')">
+                    <button type="button" class="btn-copiar-mini" (click)="copiarAlPortapapeles(metodo.cvu || '0000177500090216824833', 'CVU')">
                       <i class="fa-regular fa-copy"></i> Copiar
                     </button>
                   </div>
 
                   <div class="transf-meta-row">
-                    <span><strong>Titular:</strong> {{ metodo.titular || 'Mariano Ariel Armesto' }}</span>
+                    <span><strong>Titular:</strong> {{ metodo.titular || 'Sebastian Vidal Salvarredi' }}</span>
                     @if (metodo.banco) {
                       <span><strong>Entidad:</strong> {{ metodo.banco }}</span>
                     }
