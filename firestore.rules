@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in ['mariano@caxambu.com'];
+    }
+
+    // Catálogo de productos: lectura pública, gestión solo Admin.
+    // Clientes autenticados solo pueden descontar stock durante una transacción de compra.
+    match /productos/{productoId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
+          && request.resource.data.stock is number
+          && request.resource.data.stock >= 0
+          && request.resource.data.stock <= resource.data.stock
+        );
+    }
+
+    // Pedidos: Admin ve y gestiona todos; cada cliente solo lee y crea sus propios pedidos pendientes.
+    match /pedidos/{pedidoId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.clienteEmail == request.auth.token.email);
+      allow create: if isSignedIn()
+        && request.resource.data.clienteEmail == request.auth.token.email
+        && request.resource.data.estado == 'pendiente';
+      allow update, delete: if isAdmin();
+    }
+
+    // Reseñas: lectura pública, creación para clientes autenticados, moderación solo Admin.
+    match /resenas/{resenaId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.usuarioEmail == request.auth.token.email;
+      allow update, delete: if isAdmin();
+    }
+
+    // Configuración global (incluye configuracion/metodos_pago):
+    // lectura pública para la Tienda, escritura exclusiva del Admin.
+    match /configuracion/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Bloquear cualquier otra colección no declarada explícitamente
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

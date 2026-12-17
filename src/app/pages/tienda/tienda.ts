@@ -211,6 +211,7 @@ export class Tienda implements OnInit {
   }
 
   cerrarPago() {
+    if (this.procesandoPago()) return;
     this.mostrarPago.set(false);
     this.limpiarFormularioPago();
     this.errorPago.set('');
@@ -309,6 +310,7 @@ export class Tienda implements OnInit {
   }
 
   async confirmarPago() {
+    if (this.procesandoPago()) return;
     this.errorPago.set('');
     const metodo = this.metodoSeleccionado();
     if (!metodo) {
@@ -392,15 +394,20 @@ export class Tienda implements OnInit {
     };
 
     this.procesandoPago.set(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    this.procesandoPago.set(false);
-    this.mostrarPago.set(false);
-    await this.finalizarCompra(detallePago);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const exito = await this.finalizarCompra(detallePago);
+      if (exito) {
+        this.mostrarPago.set(false);
+      }
+    } finally {
+      this.procesandoPago.set(false);
+    }
   }
 
-  async finalizarCompra(detallePago: DetallePagoPedido) {
+  async finalizarCompra(detallePago: DetallePagoPedido): Promise<boolean> {
     const user = this.usuarioActual();
-    if (!user || !user.email) return;
+    if (!user || !user.email) return false;
 
     try {
       const itemsComprados = [...this.carrito()];
@@ -472,9 +479,11 @@ export class Tienda implements OnInit {
       // Limpiar carrito y campos
       this.carrito.set([]);
       this.limpiarFormularioPago();
+      return true;
     } catch (error: any) {
       console.error('Error al enviar el pedido:', error);
       this.toast.error(`Error al procesar el pedido: ${error.message || error}`);
+      return false;
     }
   }
 

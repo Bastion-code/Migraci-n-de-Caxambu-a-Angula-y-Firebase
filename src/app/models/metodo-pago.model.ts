@@ -54,7 +54,7 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
   {
     id: 'mercadopago',
     nombre: 'Mercado Pago / QR',
-    descripcion: 'Escaneá el QR o transferí a nuestra cuenta MP / MODO',
+    descripcion: 'QR de referencia o envío a alias MP / MODO',
     icono: 'fa-qrcode',
     color: '#009ee3',
     activo: true,
@@ -65,12 +65,12 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
     cvu: '0000003100043829104829',
     titular: 'Mariano Ariel Armesto',
     banco: 'Mercado Pago',
-    instrucciones: 'Escaneá el código QR desde Mercado Pago o MODO, o enviá el total al alias indicado.'
+    instrucciones: 'Escaneá el QR de referencia o enviá el total al alias indicado. El pago queda sujeto a verificación.'
   },
   {
     id: 'tarjeta_credito',
     nombre: 'Tarjeta de Crédito',
-    descripcion: 'Visa, Mastercard, Amex — Hasta 12 cuotas',
+    descripcion: 'Visa, Mastercard, Amex — Hasta 12 cuotas (simulado)',
     icono: 'fa-credit-card',
     color: '#e67e22',
     activo: true,
@@ -83,19 +83,19 @@ export const METODOS_PAGO_DEFAULT: MetodoPagoConfig[] = [
       { cuotas: 6, recargoPorcentaje: 12 },
       { cuotas: 12, recargoPorcentaje: 25 }
     ],
-    instrucciones: 'Elegí el plan de cuotas que mejor se adapte a tu compra.'
+    instrucciones: 'Simulación de pago en cuotas con tarjeta de crédito. No se realizan cobros reales ni se almacena la tarjeta.'
   },
   {
     id: 'tarjeta_debito',
     nombre: 'Tarjeta de Débito',
-    descripcion: 'Pago inmediato en 1 cuota sin recargo',
+    descripcion: 'Pago en 1 cuota sin recargo (simulado)',
     icono: 'fa-money-check-dollar',
     color: '#2980b9',
     activo: true,
     descuentoPorcentaje: 0,
     recargoPorcentaje: 0,
     orden: 3,
-    instrucciones: 'Acreditación instantánea con cualquier tarjeta de débito bancaria.'
+    instrucciones: 'Simulación de pago en 1 cuota con tarjeta de débito. No se realizan cobros reales ni se almacena la tarjeta.'
   },
   {
     id: 'transferencia',
